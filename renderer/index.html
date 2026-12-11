@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Security: only load scripts, styles and fonts that ship with the app. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:">
+  <title>JARVI(S)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="is-booting">
+
+  <!-- Icons, drawn once and reused with <use href="#name">. -->
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+    <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4zM16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><path d="M6.5 6.5h11v11h-11z" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M9 3.5h6v9H9zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v3M8.5 20.5h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+    <symbol id="i-enter" viewBox="0 0 24 24"><path d="M19 5v8H6M10 9l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+    <symbol id="i-accounts" viewBox="0 0 24 24"><path d="M9.5 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6.5 6.5 0 0 1 13 0M19.5 8v6M16.5 11h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+    <symbol id="i-signal-lost" viewBox="0 0 24 24"><path d="M12 19.5h.01M8.5 15.8a5 5 0 0 1 7 0M5 12.3a10 10 0 0 1 4-2.4M19 12.3a10 10 0 0 0-2.6-1.9M1.8 8.8A14.5 14.5 0 0 1 7 5.6M22.2 8.8A14.5 14.5 0 0 0 12 4.5M3 3l18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></symbol>
+  </svg>
+
+  <!-- Background: hex grid, glow and scanlines, all one static layer. -->
+  <div class="hexgrid" aria-hidden="true"></div>
+  <!-- Dims the dashboard while one panel is expanded (dashboard.js). -->
+  <div class="panel-backdrop" hidden></div>
+
+  <!-- Leader lines from the ring readouts to the panels (drawn by core.js). -->
+  <svg id="leaders" class="leaders" aria-hidden="true"></svg>
+
+  <!-- ===================== BOOT SEQUENCE =====================
+       The boot text sits around the reactor. The reactor itself is the
+       assistant core in the middle of the dashboard: it never leaves. -->
+  <div id="boot" aria-live="polite">
+    <div class="boot-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="boot-sweep" aria-hidden="true"></div>
+
+    <div class="boot-readout" aria-hidden="true">
+      <span>Boot sequence</span>
+      <strong id="boot-pct">0%</strong>
+      <span id="boot-time">T+0.00s</span>
+    </div>
+
+    <div class="boot-greeting">
+      <p id="boot-hello"></p>
+      <p id="boot-summary"></p>
+    </div>
+
+    <div id="boot-log" class="boot-log"></div>
+    <p class="boot-skip">Click or press any key to skip</p>
+  </div>
+
+  <!-- ===================== DASHBOARD ===================== -->
+  <div id="app">
+    <!-- Thin top strip: name, sync status, window buttons. Drag it to move. -->
+    <header class="topbar">
+      <div class="brand">
+        <h1 class="wordmark">JARVI(S)</h1>
+        <div class="sync" data-kind="syncing">
+          <i class="sync-dot" aria-hidden="true"></i>
+          <span id="sync-text">Linking</span>
+          <span id="sync-when" class="sync-when"></span>
+        </div>
+      </div>
+      <div class="winctl">
+        <button id="btn-min" aria-label="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-min"/></svg></button>
+        <button id="btn-max" aria-label="Maximize"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-max"/></svg></button>
+        <button id="btn-close" class="winctl-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+    </header>
+
+    <!-- LEFT: the time, then what's due. -->
+    <aside class="side side-left">
+      <div class="clock">
+        <p class="clock-main"><time id="clock-time">0:00</time><span id="clock-ampm" class="clock-ampm">AM</span></p>
+        <p id="clock-date" class="clock-date"></p>
+      </div>
+
+      <section class="panel" data-source="assignments" aria-labelledby="h-assignments">
+        <header class="panel-head">
+          <h2 id="h-assignments"><span class="h-long">Upcoming </span>assignments</h2>
+          <span class="panel-count"></span>
+          <span class="panel-state"></span>
+          <button class="panel-tool" type="button" data-expand aria-expanded="false" title="Show everything">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-expand"/></svg>
+          </button>
+        </header>
+        <div class="panel-body"></div>
+      </section>
+    </aside>
+
+    <!-- CENTRE: the reactor core (the assistant) and the command bar. -->
+    <main class="core-zone">
+      <div class="core" data-state="idle">
+        <svg class="core-ring" viewBox="-500 -500 1000 1000" aria-hidden="true">
+          <circle class="ring-hair" r="492"/>
+          <circle class="ring-ticks" r="474"/>
+          <circle class="ring-hair faint" r="444"/>
+          <g id="core-segments"></g>
+          <circle class="ring-hair" r="352"/>
+        </svg>
+        <canvas id="core-reactor" aria-hidden="true"></canvas>
+
+        <!-- Which Claude model is answering (lit by the assistant). -->
+        <div class="keys keys-top" role="group" aria-label="Claude model">
+          <span class="key" data-model="haiku" data-angle="-22.5">Haiku</span>
+          <span class="key" data-model="sonnet" data-angle="0">Sonnet</span>
+          <span class="key" data-model="opus" data-angle="22.5">Opus</span>
+        </div>
+
+        <!-- Real buttons, sitting on the lower arc of the ring. -->
+        <div class="keys keys-bottom">
+          <button id="btn-refresh" class="key key-btn" data-angle="202.5" title="Refresh all panels">Refresh</button>
+          <button id="btn-mute" class="key key-btn" data-angle="180" aria-pressed="false">Mute</button>
+          <button id="btn-full" class="key key-btn" data-angle="157.5" title="Fullscreen (F11)">Full</button>
+        </div>
+        <!-- Motion: the reactor's slow idle pulse on/off. Claude/Local: which AI answers. -->
+        <div class="keys keys-side">
+          <button id="btn-motion" class="key key-btn" data-angle="90" aria-pressed="true">Motion</button>
+          <!-- Switches the assistant between Claude and a local model (core.js). -->
+          <button id="btn-mode" class="key key-btn" data-angle="-90" aria-pressed="false">Claude</button>
+        </div>
+
+        <!-- Live readouts on the ring's diagonals (filled in by dashboard.js). -->
+        <div class="keys keys-read" role="group" aria-label="Summary">
+          <span class="key readout" data-angle="-45"><span class="read-label">Due 24h</span><b id="read-due" class="read-value">–</b></span>
+          <span class="key readout is-flipped" data-angle="-135"><span class="read-label">Due 7d</span><b id="read-week" class="read-value">–</b></span>
+          <span class="key readout" data-angle="45"><span class="read-label">Next</span><b id="read-next" class="read-value">–</b></span>
+          <span class="key readout is-flipped" data-angle="135"><span class="read-label">Mail</span><b id="read-mail" class="read-value">–</b></span>
+        </div>
+
+        <div class="hub" aria-live="polite">
+          <span id="hub-state" class="hub-state">Standby</span>
+          <span id="hub-model" class="hub-model">Claude ready</span>
+        </div>
+      </div>
+
+      <div class="dialogue" aria-live="polite">
+        <p id="said" class="said"></p>
+        <div id="reply" class="reply"></div>
+        <div class="suggest" role="group" aria-label="Things to try">
+          <button type="button" data-ask="What should I work on first tonight, and why?">What's first tonight?</button>
+          <button type="button" data-ask="What's on my calendar tomorrow?">Tomorrow's schedule</button>
+          <button type="button" data-ask="Is there any email I should answer today?">Mail to answer</button>
+        </div>
+      </div>
+
+      <form id="command" class="command" autocomplete="off">
+        <button id="btn-talk" class="command-talk" type="button" aria-label="Hold to talk" title="Hold to talk (or hold the ` key)">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"/></svg>
+        </button>
+        <label class="sr-only" for="ask">Ask JARVI(S)</label>
+        <input id="ask" class="command-input" type="text" placeholder="Ask JARVI(S) anything" spellcheck="false">
+        <button id="btn-send" class="command-send" type="submit" aria-label="Send">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-enter"/></svg>
+        </button>
+      </form>
+      <p class="command-hint"><kbd>Enter</kbd> ask  ·  hold <kbd>`</kbd> to talk  ·  <kbd>Esc</kbd> stop</p>
+    </main>
+
+    <!-- RIGHT: the date, then the calendar and priority mail. -->
+    <aside class="side side-right">
+      <div class="date">
+        <p id="date-day" class="date-day">10</p>
+        <p class="date-text"><span id="date-month"></span><span id="date-weekday"></span></p>
+      </div>
+
+      <section class="panel" data-source="calendar" aria-labelledby="h-calendar">
+        <header class="panel-head">
+          <h2 id="h-calendar">Calendar</h2>
+          <span class="panel-count"></span>
+          <span class="panel-state"></span>
+          <button class="panel-tool" type="button" data-expand aria-expanded="false" title="Show everything">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-expand"/></svg>
+          </button>
+        </header>
+        <div class="panel-body"></div>
+      </section>
+
+      <section class="panel" data-source="email" aria-labelledby="h-email">
+        <header class="panel-head">
+          <h2 id="h-email">Priority mail</h2>
+          <span class="panel-count"></span>
+          <span class="panel-state"></span>
+          <button id="btn-accounts" class="panel-tool" type="button" title="Google accounts"
+                  aria-label="Google accounts" aria-expanded="false" aria-controls="accounts">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-accounts"/></svg>
+          </button>
+          <button class="panel-tool" type="button" data-expand aria-expanded="false" title="Show everything">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-expand"/></svg>
+          </button>
+        </header>
+        <div class="panel-body"></div>
+        <!-- Google accounts sheet: covers the mail list while open (accounts.js) -->
+        <div id="accounts" class="accounts" role="region" aria-label="Google accounts" hidden></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Scripts. Order matters: helpers first, app.js last. -->
+  <script src="util.js"></script>
+  <script src="sound.js"></script>
+  <script src="reactor.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="core.js"></script>
+  <script src="accounts.js"></script>
+  <script src="talk.js"></script>
+  <script src="boot.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

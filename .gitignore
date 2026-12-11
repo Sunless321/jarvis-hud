@@ -1,0 +1,40 @@
+# Installed packages (recreated by `npm install`)
+node_modules/
+
+# Build output (stage 5)
+dist/
+
+# SECRETS: never commit these (they normally live in %APPDATA%\jarvi(s),
+# not here; these lines catch a copy made by mistake)
+credentials*.json
+client_secret*.json
+token.json
+*token*.json
+config.json
+google-accounts.json
+added-assignments.json
+.env
+.env.*
+*.pem
+*.key
+
+# Personal notes, local tools and shortcuts
+*.lnk
+.claude/
+*.log
+
+# Big downloaded voice models (recreated by `npm run voices`)
+voices/
+
+# Downloaded speech-to-text model (recreated by `npm run speech-model`)
+models/
+
+# Design review screenshots
+.impeccable/review/
+
+# Your Google sign-ins and assignments you added (in the settings folder)
+google-accounts.json
+added-assignments.json
+
+# Design-tool working files (may include screenshots of real data)
+.impeccable/

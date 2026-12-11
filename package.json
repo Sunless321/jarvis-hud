@@ -1,0 +1,74 @@
+{
+  "name": "jarvis",
+  "productName": "jarvi(s)",
+  "version": "0.1.0",
+  "description": "jarvi(s): a personal HUD for assignments, calendar and priority email",
+  "main": "main.js",
+  "author": "Sunless321",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "voices": "node tools/get-voices.js",
+    "voice-samples": "node tools/voice-samples.js",
+    "speech-model": "node tools/get-speech-model.js",
+    "icon": "electron tools/make-icon.js",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@googleapis/calendar": "^20.2.0",
+    "@googleapis/gmail": "^22.1.0",
+    "google-auth-library": "^11.4.0",
+    "sherpa-onnx-node": "1.13.8"
+  },
+  "build": {
+    "appId": "io.github.jarvis-hud",
+    "executableName": "JARVIS",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "src/**",
+      "renderer/**"
+    ],
+    "extraResources": [
+      {
+        "from": "voices/kokoro-jarvis",
+        "to": "voices/kokoro-jarvis"
+      },
+      {
+        "from": "voices/vits-piper-en_GB-southern_english_male-medium",
+        "to": "voices/vits-piper-en_GB-southern_english_male-medium"
+      },
+      {
+        "from": "models",
+        "to": "models"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/sherpa-onnx-*/**"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "JARVI(S)",
+      "runAfterFinish": true,
+      "artifactName": "JARVIS-Setup-${version}.${ext}"
+    }
+  }
+}
