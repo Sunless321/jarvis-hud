@@ -1,5 +1,7 @@
 # JARVI(S)
 
+Made by Zarif Salauddin ([@Sunless321](https://github.com/Sunless321)).
+
 A personal heads-up display for school. When it starts it plays a dramatic
 arc-reactor boot sequence and greets you out loud. The reactor then stays in
 the middle of the screen as **the assistant**: ask it anything by typing or

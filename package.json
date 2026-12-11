@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "jarvi(s): a personal HUD for assignments, calendar and priority email",
   "main": "main.js",
-  "author": "Sunless321",
+  "author": "Zarif Salauddin",
   "license": "MIT",
   "private": true,
   "scripts": {
